@@ -6,12 +6,23 @@ from typing import Literal, TYPE_CHECKING
 import tkinter as tk
 import queue
 import multiprocessing as mp
+import os
+import signal
+from enum import IntEnum
 
+
+STAGES = "Hangfájl feldolgozása...", "Leirat szerkesztése", "Kulcsszavazás...", \
+         "Kulcsszavak szerkesztése", "Összefoglaló készítése...", "Összefoglaló szerkesztése"
+
+class MsgType(IntEnum):
+    PRINT = 0
+    UNLOCK = 1
 
 class Gui:
     def __init__(self, msgq: mp.Queue, repq: mp.Pipe) -> None:
-        self.msgq: mp.Pipe = msgq
-        self.repq: mp.Pipe = repq
+        self.stage = 0
+        self.msgq: mp.Pipe = msgq # bejövő üzenetek sora
+        self.repq: mp.Pipe = repq # kimenő üzenetek sora
         self.root: tk.Tk = tk.Tk()
         self.txt: tk.Text = tk.Text(self.root)
         self.btn: tk.Button = tk.Button(self.root, text="Ok")
@@ -20,45 +31,95 @@ class Gui:
         self.btn.pack()
         
     def start(self) -> None:
-        self.poll()
+        self.print(STAGES[self.stage])
+        self.lock()
+        self.set_title(STAGES[self.stage])
+        self.root.protocol("WM_DELETE_WINDOW", self.on_exit_btn)
+        self.set_poll()
         self.root.mainloop()
 
-    def change_state(self, state: [tk.DISABLED, tk.NORMAL], title: str) -> None:
-        self.root.title(title)
-        self.txt.config(state=tk.NORMAL)
-        if state == tk.DISABLED:
-            self.txt.delete("1.0", tk.END)
-            self.txt.insert(tk.INSERT, title)
-        self.txt.config(state=state)
-        self.btn.config(state=state)
+    def lock(self) -> None:
+        self.txt.config(state=tk.DISABLED)
+        self.btn.config(state=tk.DISABLED)
 
-    def print_text(self, text: str) -> None:
+    def unlock(self) -> None:
+        self.txt.config(state=tk.NORMAL)
+        self.btn.config(state=tk.NORMAL)
+
+    def print(self, text: str) -> None:
         state: Literal[tk.DISABLED, tk.NORMAL] = self.txt["state"]
         self.txt.config(state=tk.NORMAL)
         self.txt.delete("1.0", tk.END)
         self.txt.insert(tk.INSERT, text)
         self.txt.config(state=state)
 
-    def poll(self) -> None:
-        self.root.after(3000, self.poll)
+    def set_title(self, title: str) -> None:
+        self.root.title(title)
+
+    def set_poll(self) -> None:
+
+        """
+        Polling időzítése.
+        """
+
+        self.root.after(1000, self.on_poll)
+
+    def on_poll(self) -> None:
+
+        """
+        Poll esemény kezelője. Ellenrőrzi a bejövő üzenetsor tartalmát.
+        Majd annak megfelelő beállításokat tesz.
+        """
+
         while True:
             try:
                 msg: str = self.msgq.get_nowait()
             except queue.Empty:
+                self.set_poll()
                 return
-            lock_msg: int = msg[0]
-            if lock_msg:
-                state: Literal[tk.DISABLED, tk.NORMAL]
-                title: str
-                state, title = msg[1:]
-                self.change_state(state, title)
+
+            msg_type: MsgType = msg[0]
+            if msg_type == MsgType.UNLOCK:
+                self.next_stage()
+                self.set_title(STAGES[self.stage])
+                self.unlock()
             else:
-                self.print_text(msg[1])
+                self.print(msg[1])
+                self.set_poll()
+
+    def next_stage(self) -> None:
+
+        """
+        """
+
+        self.stage += 1
 
     def on_btn(self, _: tk.Event) -> None:
-        data: str = self.txt.get("1.0", tk.END)
-        self.repq.put(data)
 
+        """
+        Jóváhagyás gomb eseménykezelője. 
+        A következő állapotba löki, majd letiltja a GUI-t.
+        Elküldi a szövegdoboz tartalmát a főprocesszusnak.
+        """
+
+        data: str = self.txt.get("1.0", tk.END)
+        self.next_stage()
+        if self.stage < len(STAGES):
+            self.set_title(STAGES[self.stage])
+            self.print(STAGES[self.stage])
+        self.lock()
+        self.repq.put(data)
+        self.set_poll()
+
+    def on_exit_btn(self) -> None:
+
+        """
+        Ablak bezárás gombjának eseménykezelője.
+        Az ablak bezárása mellett a szülőnek is megszakítást küld.
+        """
+
+        self.root.destroy()
+        os.kill(os.getppid(), signal.SIGTERM)
 
 def start(msgq: mp.Queue, repq: mp.Pipe) -> None:
     gui: Gui = Gui(msgq, repq)

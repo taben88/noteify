@@ -3,9 +3,27 @@ Leiratozó  modula noteify programhoz
 """
 
 from typing import Any, Iterable
+import os
 
 from faster_whisper import WhisperModel
 from faster_whisper.transcribe import Segment
+from huggingface_hub.errors import LocalEntryNotFoundError
+
+from noteify import config
+
+model: WhisperModel|None = None
+
+def load_model() -> None:
+    global model
+    if model is None:
+        try:
+            model = WhisperModel(config.trans_model,
+                                 device="cpu",
+                                 compute_type="int8",
+                                 cpu_threads=os.cpu_count() or 4,
+                                 local_files_only=True)
+        except LocalEntryNotFoundError:
+            raise FileNotFoundError
 
 def transcribe(audio: str) -> Iterable["Segment"]:
 
@@ -20,13 +38,16 @@ def transcribe(audio: str) -> Iterable["Segment"]:
     Returns
     -------
     Iterable[Segment]
-        Az átirat syegmnseit tartalmazó iterátor.
-
+        Az átirat szegmenseit tartalmazó iterátor.
     """
 
-    opts: dict[str, Any] = {"language": "hu", "beam_size": 1, "without_timestamps": True}
+    global model
 
-    model: WhisperModel = WhisperModel("turbo", device="cpu", compute_type="int8")
+    opts: dict[str, Any] = {"language": "hu",
+                            "beam_size": 2,
+                            "without_timestamps": True,
+                            "condition_on_previous_text": False,
+                            }
 
     segments: Iterable["Segment"]
     segments, _ = model.transcribe(audio, **opts)
