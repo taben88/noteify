@@ -12,7 +12,6 @@ import ollama
 from noteify import gui, trans, kword, summer, config
 from noteify.gui import MsgType
 from noteify.argparser import parser
-from noteify.util import is_wav
 from noteify import config
 
 if __name__ == "__main__":
@@ -46,8 +45,12 @@ if __name__ == "__main__":
             trans.load_model()
         else:
             sys.exit(1)
-
-    ollama_avail: set[str] = {m.model for m in ollama.list().models}
+    
+    try:
+        ollama_avail: set[str] = {m.model for m in ollama.list().models}
+    except ConnectionError as e:
+        print("Nem érhető el az Ollama szerver.", file=sys.stderr, flush=True)
+        sys.exit(1)
     if config.kw_model not in ollama_avail: # Kulcsszavazó lokálisan elérhető?
         while True:
             ans = input("A kulcsszavazó modell nem áll helyben rendelkezésre. "\
@@ -99,7 +102,6 @@ if __name__ == "__main__":
     transcript: str = repq.get() # Felhasználói szerkesztésre várás
 
     # Kulcsszavazás
-    keywords: list[str] = set()
     try:
         kw_str = kword.extract(transcript)
     except:
@@ -109,24 +111,20 @@ if __name__ == "__main__":
     # Felhasználó szerkesztés
     msgq.put((MsgType.PRINT, kw_str))
     msgq.put((MsgType.UNLOCK, ))
-    keywords = sorted({kw.strip() for kw in repq.get().split(",")})
+    keywords: list[str] = sorted({kw.strip() for kw in repq.get().split(",")})
 
     # Összefoglaló készítése
-    summary: str = ""
     try:
-        resp_stream = summer.summerize(transcript, keywords)
+        resp = summer.summarize(transcript, keywords)
     except:
         gui_p.terminate()
         gui_p.join()
         raise
     # Válasz streamelsése a GUI-nak
-    temp = ""
-    for chunk in resp_stream:
-        temp += chunk.message.content
-        msgq.put((MsgType.PRINT, temp))
+    msgq.put((MsgType.PRINT, resp))
     msgq.put((MsgType.UNLOCK,))
     # Felhasználó szerkesztés
-    summary = repq.get()
+    summary: str = repq.get()
 
     gui_p.terminate()
     gui_p.join()
