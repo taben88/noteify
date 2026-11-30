@@ -29,7 +29,7 @@ def extract(transcript: str) -> str:
         A átiratból nyert kulcsszavakat tartalmazó szöveg.
     """
 
-    usr_prompt = "<text-to-extract-cues-from>:" + transcript + "</text-to-extract-cues-from>"
+    usr_prompt = "<text-to-extract-cues-from>" + transcript + "</text-to-extract-cues-from>"
     usr_msg = {'role': 'user', 'content': usr_prompt}
     model = config.kw_model
     resp = ollama.chat(model, messages=[SYS_MSG, usr_msg],
