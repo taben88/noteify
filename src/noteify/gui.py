@@ -11,18 +11,37 @@ import signal
 from enum import IntEnum
 
 
-STAGES = "Hangfájl feldolgozása...", "Leirat szerkesztése", "Kulcsszavazás...", \
+STAGES: tuple[str, ...] = "Hangfájl feldolgozása...", "Leirat szerkesztése", "Kulcsszavazás...", \
          "Kulcsszavak szerkesztése", "Összefoglaló készítése...", "Összefoglaló szerkesztése"
 
 class MsgType(IntEnum):
+
+    """GUI-nak küldött üzenettípusok"""
+
     PRINT = 0
     UNLOCK = 1
 
 class Gui:
-    def __init__(self, msgq: mp.Queue, repq: mp.Pipe) -> None:
-        self.stage = 0
-        self.msgq: mp.Pipe = msgq # bejövő üzenetek sora
-        self.repq: mp.Pipe = repq # kimenő üzenetek sora
+
+    """Felhasználói felületet megvalósító osztály"""
+
+    def __init__(self, msgq: mp.Queue, repq: mp.Queue) -> None:
+
+        """
+        GUI inicializálója
+
+        Parameters
+        ----------
+        msgq: mp.Queue
+            Bejövő üzenetek sora
+
+        repq: mp.Queue
+            Kimenő üzenetek sora
+        """
+
+        self.stage = 0 # GUI stádiuma, STAGES indexeléséhez
+        self.msgq: mp.Pipe = msgq
+        self.repq: mp.Pipe = repq
         self.root: tk.Tk = tk.Tk()
         self.txt: tk.Text = tk.Text(self.root)
         self.btn: tk.Button = tk.Button(self.root, text="Ok")
@@ -31,6 +50,9 @@ class Gui:
         self.btn.pack()
         
     def start(self) -> None:
+
+        """GUI elindítása"""
+
         self.print(STAGES[self.stage])
         self.lock()
         self.set_title(STAGES[self.stage])
@@ -39,14 +61,30 @@ class Gui:
         self.root.mainloop()
 
     def lock(self) -> None:
+
+        """GUI elemek lezárása"""
+
         self.txt.config(state=tk.DISABLED)
         self.btn.config(state=tk.DISABLED)
 
     def unlock(self) -> None:
+
+        """GUI elemek megnyitása szerkesztésre"""
+
         self.txt.config(state=tk.NORMAL)
         self.btn.config(state=tk.NORMAL)
 
     def print(self, text: str) -> None:
+
+        """
+        Szövegdoboz tartalmának beállítása
+
+        Parameters
+        ----------
+        text : str
+            Beállítani kívánt tartalom.
+        """
+
         state: Literal[tk.DISABLED, tk.NORMAL] = self.txt["state"]
         self.txt.config(state=tk.NORMAL)
         self.txt.delete("1.0", tk.END)
@@ -54,6 +92,16 @@ class Gui:
         self.txt.config(state=state)
 
     def set_title(self, title: str) -> None:
+
+        """
+        Ablak címének beállítása
+
+        Parameters
+        ----------
+        title : str
+            Beállítani kívánt cím.
+        """
+
         self.root.title(title)
 
     def set_poll(self) -> None:
@@ -90,6 +138,7 @@ class Gui:
     def next_stage(self) -> None:
 
         """
+        GUI következő stádiumba léptetése
         """
 
         self.stage += 1
@@ -121,6 +170,19 @@ class Gui:
         self.root.destroy()
         os.kill(os.getppid(), signal.SIGTERM)
 
-def start(msgq: mp.Queue, repq: mp.Pipe) -> None:
+def start(msgq: mp.Queue, repq:  mp.Queue) -> None:
+
+    """
+    Wrapper GUI inicializáció és indítás köré
+
+    Parameters
+    ----------
+    msgq: mp.Queue
+        Bejövő üzenetek sora
+
+    repq: mp.Queue
+        Kimenő üzenetek sora
+    """
+
     gui: Gui = Gui(msgq, repq)
     gui.start()
