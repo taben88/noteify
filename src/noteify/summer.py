@@ -15,7 +15,6 @@ Előfeltétel: futó Ollama szerver (https://ollama.com) és letöltött modell,
 from typing import Collection
 import argparse
 import json
-import os
 import sys
 
 import ollama
@@ -134,15 +133,19 @@ def summarize(transcript: str, keywords: Collection[str], model=config.sum_model
         return f"{result['title']}\n\n{result['note']}"
     return result["note"]
 
-def split_title(text: str) -> tuple[str, str]:
-    """
-    A (felhasználó által esetleg javított) összefoglaló szövegből visszabontja a címet
-    és a jegyzetet: az első sor a cím, a többi a jegyzet.
-    """
-    lines = text.strip().split("\n", 1)
-    title = lines[0].strip()
-    note = lines[1].strip() if len(lines) > 1 else ""
-    return title, note
+
+# Az eredeti specifikációban a kimenet cím + összefoglaló volt, de a feldolgozó pipeline
+# megvalósítása végül csak egy monolit szöveget vár, aminek a cím is része
+#
+# def split_title(text: str) -> tuple[str, str]:
+#     """
+#     A (felhasználó által esetleg javított) összefoglaló szövegből visszabontja a címet
+#     és a jegyzetet: az első sor a cím, a többi a jegyzet.
+#     """
+#     lines = text.strip().split("\n", 1)
+#     title = lines[0].strip()
+#     note = lines[1].strip() if len(lines) > 1 else ""
+#     return title, note
 
 
 def _main() -> None:
@@ -159,10 +162,16 @@ def _main() -> None:
     keywords = [kw for kw in args.keywords.split(",") if kw.strip()]
 
     try:
-        print(summerize(transcript, keywords, args.model))
-    except RuntimeError as e:
-        print(e, file=sys.stderr)
+        print(summarize(transcript, keywords, args.model))
+    except ConnectionError:
+        print("Nem érhető el az Ollama szerver.", file=sys.stderr)
         sys.exit(1)
+    except ollama.ResponseError as e:
+        if e.status_code == 404:
+            print(f"A(z) '{args.model}' modell nincs letöltve. "
+                  f"Futtasd: ollama pull {args.model}", file=sys.stderr)
+            sys.exit(1)
+        raise
 
 
 if __name__ == "__main__":
