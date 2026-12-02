@@ -8,11 +8,11 @@ Készítők
 - Mészáros Márton Bence (KUS0K8):
     - összefoglaló modul és vonatkozó dokumentáció
     - konfigurációs modul
-    - __main__.py
+    - \_\_main\_\_.py
 - Tamás Bence (BT39LS):
     - leiratozó modul és vonatkozó dokumentáció
     - kulcsszavazó modul és vonatkozó dokumentáció
-    - __main__.py és vonatkozó dokumentáció
+    - \_\_main\_\_.py és vonatkozó dokumentáció
     - GUI és vonatkozó dokumentáció
     - konfigurációs modul
     - parancssori argumentum feldolgozó
@@ -28,21 +28,21 @@ Futtatási feltételek
 Megkötések
 ----------
 
-Az applikációnak átadott hanganyaokra a következő megkötések vonatkoznak:
-    - tiszta, háttérzajoktól mentes
-    - a hanganyag magyar nyelvű
-    - 10-15 perces (kb. 3000 szó)
-    - egy beszélő hallható rajta
-    - a támogatott formátumok megegyeznek a faster-whisper által támogatott formátumokkal
+Az applikációnak átadott hanganyaokra a következő megkötések vonatkoznak:  
+- tiszta, háttérzajoktól mentes  
+- a hanganyag magyar nyelvű  
+- 10-15 perces (kb. 3000 szó)  
+- egy beszélő hallható rajta  
+- a támogatott formátumok megegyeznek a faster-whisper által támogatott formátumokkal
 
 Futtatás
 --------
 ```
-python3 -m noteify <leiratozni-kivant-hangfajl-eleresi-utja> [-o <kimeneti-json-eleresi-utja>]
+python -m noteify <leiratozni-kivant-hangfajl-eleresi-utja> [-o <kimeneti-json-eleresi-utja>]
 ```
 
 Az összefoglaló modul önmagában is futtatható.
 
 ```
-python3 -m noteify.summer leirat.txt -k "kulcsszó1, kulcsszó2" [-m modellnév]
+python -m noteify.summer leirat.txt -k "kulcsszó1, kulcsszó2" [-m modellnév]
 ```
