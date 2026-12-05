@@ -25,6 +25,7 @@ Készítők
 Futtatási feltételek
 --------------------
 
+- tkinter könyvtár a GUI-hoz (bizonyos Linux disztribúciókon hiányzik a Python stdlib-ből)
 - ollama helyi LLM-futtató környezet telepítve van, és fut a gépen
 - 8GB tárhely a leiratozó (whisper-large-v3-turbo) és nagy nyelvi modelleknek (llama:3.2:3b és gemma3:4b)
 - legalább 8GB RAM CPU-n történő az elfogadható futtatáshoz, vagy minimum 4GB VRAM dedikált GPU esetén
