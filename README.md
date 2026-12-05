@@ -1,3 +1,8 @@
+Felelősségkizáró nyilatkozat
+============================
+
+Ez a szoftver kizárólag oktatási és tanulmányi célból készült egyetemi projektmunka keretében. A program *as-is* alapon kerül rendelkezésre bocsátásra, bármilyen kifejezett vagy hallgatólagos garancia nélkül. A szerző(k) nem vállalnak felelősséget a szoftver használatából vagy hibás működéséből eredő esetleges közvetlen vagy közvetett károkért, adatvesztésért. Kereskedelmi célú felhasználásra nem alkalmas.
+
 Noteify
 =======
 
